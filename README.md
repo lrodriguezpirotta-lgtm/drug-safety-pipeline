@@ -24,3 +24,10 @@ Sirve para verificar que el proyecto funcione desde cero en una máquina que no 
 - Bronze guarda el último estado publicado. Cada fecha procesada se escribe en su propio archivo Parquet, nombrado por esa fecha. Si se vuelve a procesar la misma fecha, el archivo se sobreescribe: me quedo con la última versión de cada reporte y pierdo la anterior.
 Lo ideal sería que bronze acumulara, guardando todas las versiones de cada reporte para que silver decida cuál usar o arme el historial. No se implementó porque la fuente publica trimestralmente: para ver dos versiones distintas del mismo reporte haría falta procesar una fecha, esperar a la próxima publicación (enero) y volver a procesarla. Dentro del plazo del TP no se puede verificar que funcione.
 Queda identificado como mejora pendiente.
+
+CAPA SILVER:
+Una fila por reporte, que es un caso: una persona a la que le pasó algo tomando uno o más medicamentos.
+Lleva las columnas que en bronze ya estaban planas: el id y la versión del reporte, la fecha de recepción, el país de origen y el de ocurrencia, si fue grave y de qué tipo (muerte, hospitalización, amenaza de vida, discapacidad), el tipo de reporte, el laboratorio que lo envió y la fecha de ingesta.
+Además se agregan el sexo y la edad del paciente. Esos no estaban como columnas: viven adentro del bloque patient, que en bronze se guardó serializado como texto JSON para poder escribirlo en Parquet. Para extraerlos hay que hacer la operación inversa, convertir ese texto de vuelta a diccionario con json.loads, y de ahí leer los campos.
+Es el desanidado que bronze no hace a propósito: bronze conserva el dato tal como vino, y silver lo desarma para dejarlo listo para analizar.
+Se usa .get() en lugar de acceder directo al campo porque no todos los reportes traen esos datos; .get() devuelve nulo cuando faltan en vez de cortar el proceso.

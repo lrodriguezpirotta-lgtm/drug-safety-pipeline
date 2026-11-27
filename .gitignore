@@ -12,3 +12,4 @@ wheels/
 explorardataframe.py
 
 data/
+.pytest_cache/
