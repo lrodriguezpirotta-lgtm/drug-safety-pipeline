@@ -78,3 +78,28 @@ def build_reacciones_silver(df):
 
     reacciones_silver = reacciones_silver.drop(columns=["patient_reaction"])
     return reacciones_silver
+
+def guardar_silver(df, tabla, fecha):
+    """Función que guarda un DataFrame en la base de datos DuckDB"""
+    receivedate = pd.to_datetime(fecha, format="%Y%m%d")
+    con = duckdb.connect(BASE)
+    con.execute(f"CREATE TABLE IF NOT EXISTS {tabla} AS SELECT * FROM df LIMIT 0" )
+    con.execute(f"DELETE FROM {tabla} WHERE receivedate = ?", [receivedate]) #nos quedamos con una versión. la última
+    con.execute(f"INSERT INTO {tabla} SELECT * FROM df")
+    con.close()
+
+def leer_bronze_parquet(fecha):
+    """Función que lee un archivo parquet de la capa Bronze y lo devuelve como un DataFrame"""
+    df_bronze = pd.read_parquet(f"data/bronze/bronze_{fecha}.parquet")
+    return df_bronze
+
+def main(fecha):
+    """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver"""
+    df=leer_bronze_parquet(fecha)
+    reportes = build_reportes_silver(df)
+    medicamentos = build_medicamentos_silver(df)
+    reacciones = build_reacciones_silver(df)
+    guardar_silver(reportes, "reportes", fecha)
+    guardar_silver(medicamentos, "medicamentos", fecha)
+    guardar_silver(reacciones, "reacciones", fecha)
+    
