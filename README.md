@@ -31,3 +31,14 @@ Lleva las columnas que en bronze ya estaban planas: el id y la versión del repo
 Además se agregan el sexo y la edad del paciente. Esos no estaban como columnas: viven adentro del bloque patient, que en bronze se guardó serializado como texto JSON para poder escribirlo en Parquet. Para extraerlos hay que hacer la operación inversa, convertir ese texto de vuelta a diccionario con json.loads, y de ahí leer los campos.
 Es el desanidado que bronze no hace a propósito: bronze conserva el dato tal como vino, y silver lo desarma para dejarlo listo para analizar.
 Se usa .get() en lugar de acceder directo al campo porque no todos los reportes traen esos datos; .get() devuelve nulo cuando faltan en vez de cortar el proceso.
+
+DOCKER:
+Orquestación con Airflow en Docker
+Bajé el docker-compose.yaml oficial de la documentación de Airflow 3.4.0, que levanta todos los servicios: Postgres de metadatos, scheduler, dag processor, api server y worker.
+Creé las carpetas dags/, logs/, config/ y plugins/ en la raíz, que el Compose monta dentro de los contenedores. En dags/ van los DAG y en logs/ los logs de cada corrida; las otras dos las pide el Compose aunque no las use.
+Creé también el archivo .env con AIRFLOW_UID=50000. No se versiona: el formato está en .env.example.
+
+Cómo levantarlo
+docker compose up airflow-init
+docker compose up
+El primero inicializa la base de metadatos y crea el usuario, el segundo levanta todo. La interfaz queda en http://localhost:8080 con usuario y contraseña airflow.
