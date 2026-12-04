@@ -1,7 +1,7 @@
 import json
 import pandas as pd
 from datetime import UTC, datetime
-from drug_safety_pipeline.extract import extraer_eventos
+from drug_safety_pipeline.extract import paginar
 
 DIRECTORIO = "data/bronze" #acá pongo el archivo Parquet
 COLUMNAS = ["reportduplicate", "primarysource", "sender", "receiver", "patient"] #son las columnas de la API que están anidadas.
@@ -20,6 +20,6 @@ def guardar_bronze(df, fecha):
     
 def main(fecha):
     """Función principal que extrae los datos de la API, construye el DataFrame y lo guarda en un archivo Parquet. Procesa un día de punta a punta"""
-    datos= extraer_eventos(fecha,fecha)
+    datos= paginar(fecha)
     df=build_bronze(datos, datetime.now(UTC))
     guardar_bronze(df, fecha) #la fecha es el día que se procesa, en formato AAAAMMDD y se usa para pedirle los reportes a la API y para nombrar el archivo.
