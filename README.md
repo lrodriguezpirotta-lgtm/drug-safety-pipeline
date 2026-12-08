@@ -34,11 +34,21 @@ Se usa .get() en lugar de acceder directo al campo porque no todos los reportes 
 
 DOCKER:
 Orquestación con Airflow en Docker
+
 Bajé el docker-compose.yaml oficial de la documentación de Airflow 3.4.0, que levanta todos los servicios: Postgres de metadatos, scheduler, dag processor, api server y worker.
-Creé las carpetas dags/, logs/, config/ y plugins/ en la raíz, que el Compose monta dentro de los contenedores. En dags/ van los DAG y en logs/ los logs de cada corrida; las otras dos las pide el Compose aunque no las use.
-Creé también el archivo .env con AIRFLOW_UID=50000. No se versiona: el formato está en .env.example.
+La imagen oficial de Airflow no trae las librerías que usa mi código, así que armé mi propia imagen con un Dockerfile: parte de la de Airflow 3.4.0 y le suma pandas, pyarrow, requests y duckdb. En el compose cambié la línea image por build, así usa mi imagen en vez de la oficial.
+
+También cambié dos cosas más en el compose: que monte mis carpetas src/ y data/, así Airflow ve mi código y guarda los datos donde yo los veo, y que no cargue los DAGs de ejemplo.
+
+Creé las carpetas dags/, logs/, config/ y plugins/ en la raíz, que el compose monta en los contenedores. En dags/ va el DAG y en logs/ quedan los logs de cada corrida; las otras dos las pide el compose aunque no las use. Solo dags/ se sube al repo.
+
+Variables de entorno
+El proyecto necesita un archivo .env en la raíz. No se sube porque tiene secretos. Para crearlo hay que copiar .env.example, renombrarlo a .env y completar FERNET_KEY con una clave propia, que se genera con: python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
+
+Tiene dos variables. AIRFLOW_UID es el usuario con el que corren los contenedores. FERNET_KEY es la clave que usa Airflow para encriptar las conexiones y variables que guarda. No hace falta ninguna otra credencial: openFDA no pide API key y DuckDB es un archivo local sin usuario.
 
 Cómo levantarlo
+Con el .env creado:
 docker compose up airflow-init
-docker compose up
-El primero inicializa la base de metadatos y crea el usuario, el segundo levanta todo. La interfaz queda en http://localhost:8080 con usuario y contraseña airflow.
+docker compose up -d
+El primero inicializa la base de metadatos y crea el usuario, el segundo levanta todo en segundo plano. La interfaz queda en http://localhost:8080 con usuario y contraseña airflow.

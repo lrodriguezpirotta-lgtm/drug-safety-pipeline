@@ -1,19 +1,49 @@
+import os
 import requests
+from dotenv import load_dotenv
+load_dotenv()
 
 URL = "https://api.fda.gov/drug/event.json"
+API_KEY = os.getenv("OPENFDA_API_KEY")
+MAX_REGISTROS_POR_LLAMADA=1000
 
-
-def extraer_eventos(fecha_desde, fecha_hasta, limite=100):
-    """Trae los reportes de eventos adversos recibidos entre dos fechas.
-    
-    Las fechas van en formato AAAAMMDD, por ejemplo "20260901".
+def pedir_pagina(fecha, skip=0):
+    """Trae los reportes de eventos adversos recibidos en un día, y devuelve none si no hay reportes para ese día.solo se considera "sin datos" el 404 con NOT_FOUND, y cualquier otro error sigue fallando.
+    La fecha va en formato AAAAMMDD, por ejemplo "20260901".
     """
     filtros = {
-        "search": f"receivedate:[{fecha_desde} TO {fecha_hasta}]",
-        "limit": limite,
+        "search": f"receivedate:[{fecha} TO {fecha}]",
+        "limit": MAX_REGISTROS_POR_LLAMADA,
+        "skip": skip,
+        "api_key": API_KEY
     }
     #El TO es la sintaxis que usa la API de la FDA para indicar un rango de fechas.
     respuesta = requests.get(URL, params=filtros, timeout=10)
-    #Si en 10s no responde se corta la espera y lanza un error.
+    if respuesta.status_code == 404 and respuesta.json().get("error", {}).get("code") == "NOT_FOUND":
+        return None
     respuesta.raise_for_status()
     return respuesta.json()
+
+def paginar(fecha):
+    """Devuelve un generador que itera sobre todos los reportes de eventos adversos recibidos en un día.
+    La fecha va en formato AAAAMMDD, por ejemplo "20260901".
+    """
+    skip = 0
+    results=[]
+    while True:
+        pagina = pedir_pagina(fecha, skip)
+        if pagina is None:
+            break
+        results.extend(pagina["results"])
+        skip += MAX_REGISTROS_POR_LLAMADA
+        if len(pagina["results"]) < MAX_REGISTROS_POR_LLAMADA:
+            break
+    return {"results": results}
+
+def ultimo_registro_publicado():
+    """Devuelve la fecha del último registro publicado en la API de la FDA, en formato AAAAMMDD, por ejemplo "20260901"."""
+    sort = {"sort": "receivedate:desc"}
+    filtros = {"limit": 1, **sort, "api_key": API_KEY}
+    respuesta = requests.get(URL, params=filtros, timeout=10)
+    respuesta.raise_for_status()
+    return respuesta.json()["results"][0]["receivedate"]

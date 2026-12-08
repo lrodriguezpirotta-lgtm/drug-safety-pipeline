@@ -1,6 +1,7 @@
 import json
 import pandas as pd
 import duckdb
+import os
 
 BASE = "data/warehouse.duckdb"
 
@@ -95,6 +96,9 @@ def leer_bronze_parquet(fecha):
 
 def main(fecha):
     """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver"""
+    if f"bronze_{fecha}.parquet" not in os.listdir("data/bronze"):
+        print(f"No existe el archivo bronze_{fecha}.parquet en data/bronze")
+        return
     df=leer_bronze_parquet(fecha)
     reportes = build_reportes_silver(df)
     medicamentos = build_medicamentos_silver(df)
