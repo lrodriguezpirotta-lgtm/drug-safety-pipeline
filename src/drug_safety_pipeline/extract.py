@@ -39,3 +39,11 @@ def paginar(fecha):
         if len(pagina["results"]) < MAX_REGISTROS_POR_LLAMADA:
             break
     return {"results": results}
+
+def ultimo_registro_publicado():
+    """Devuelve la fecha del último registro publicado en la API de la FDA, en formato AAAAMMDD, por ejemplo "20260901"."""
+    sort = {"sort": "receivedate:desc"}
+    filtros = {"limit": 1, **sort, "api_key": API_KEY}
+    respuesta = requests.get(URL, params=filtros, timeout=10)
+    respuesta.raise_for_status()
+    return respuesta.json()["results"][0]["receivedate"]

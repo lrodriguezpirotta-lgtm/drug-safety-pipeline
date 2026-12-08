@@ -1,10 +1,11 @@
 import json
 import pandas as pd
 from datetime import UTC, datetime
-from drug_safety_pipeline.extract import paginar
+from drug_safety_pipeline.extract import paginar, ultimo_registro_publicado
 
 DIRECTORIO = "data/bronze" #acá pongo el archivo Parquet
 COLUMNAS = ["reportduplicate", "primarysource", "sender", "receiver", "patient"] #son las columnas de la API que están anidadas.
+MAX_DIAS_SIN_DATOS=150
 
 def build_bronze(datos, ingestion_ts):
     """Función que recibe los datos de la API y convierte cada columna anidada en un string JSON para poder guardarla en Parquet"""
@@ -22,6 +23,10 @@ def main(fecha):
     """Función principal que extrae los datos de la API, construye el DataFrame y lo guarda en un archivo Parquet. Procesa un día de punta a punta"""
     datos= paginar(fecha)
     if not datos["results"]:
+        ultima_fecha_publicada=datetime.strptime(ultimo_registro_publicado(), "%Y%m%d")
+        fecha_formatodt=datetime.strptime(fecha, "%Y%m%d")
+        if (fecha_formatodt-ultima_fecha_publicada).days>MAX_DIAS_SIN_DATOS:
+            raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes publicados para esa fecha. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}. Se permite procesar hasta {MAX_DIAS_SIN_DATOS} días sin datos, por lo que se interrumpe el proceso.")
         print(f"No hay reportes para la fecha {fecha}")
         return
     df=build_bronze(datos, datetime.now(UTC))
