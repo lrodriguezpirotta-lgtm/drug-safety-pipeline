@@ -52,3 +52,11 @@ Con el .env creado:
 docker compose up airflow-init
 docker compose up -d
 El primero inicializa la base de metadatos y crea el usuario, el segundo levanta todo en segundo plano. La interfaz queda en http://localhost:8080 con usuario y contraseña airflow.
+
+Backfill:
+Carga histórica día por día (backfill). La historia no se carga con un proceso aparte, sino corriendo el mismo DAG diario una vez por cada día del pasado. Así hay un solo código para la carga inicial y para la incremental, y si un día falla se reintenta solo ese día.
+
+Además, cargar todo el rango en una sola consulta no es posible: openFDA permite un skip de hasta 25.000, y tres meses son unos 420.000 reportes. Lo verifiqué pidiendo un rango de tres meses con skip=26000, y la API respondió con error.
+Una corrida por vez. El DAG tiene max_active_runs=1, así que Airflow procesa una fecha a la vez y no varias en paralelo. Lo hice porque silver escribe en DuckDB, y DuckDB no deja que dos procesos escriban en el mismo archivo al mismo tiempo: si varias corridas cargaran a la vez, chocarían y fallarían.
+El costo es que el backfill tarda más, alrededor de una hora para tres meses en lugar de unos pocos minutos. Pero es algo que corre solo y una vez, y en el día a día no cambia nada, porque Airflow corre una sola fecha por día. Además, ir de a una hace los logs más fáciles de seguir y le pega más despacio a la API.
+Con un warehouse que admite escrituras simultáneas, como Redshift, se podría paralelizar el backfill.

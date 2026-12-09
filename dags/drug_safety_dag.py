@@ -5,9 +5,10 @@ from drug_safety_pipeline import bronze,silver
 
 
 @dag(
-    start_date=datetime(2026, 9, 1), # a partir de que fecha se ejecutara el DAG
+    start_date=datetime(2026, 7, 1), # a partir de que fecha se ejecutara el DAG
     schedule="@daily", #una corrida por día
     catchup=False,
+    max_active_runs=1,
 )
 def drug_safety_pipeline():
     @task
