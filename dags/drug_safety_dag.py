@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from airflow.sdk import dag, task
 from drug_safety_pipeline import bronze,silver 
@@ -9,6 +9,10 @@ from drug_safety_pipeline import bronze,silver
     schedule="@daily", #una corrida por día
     catchup=False,
     max_active_runs=1,
+    default_args={
+        "retries": 2,
+        "retry_delay": timedelta(minutes=5),
+    },
 )
 def drug_safety_pipeline():
     @task
