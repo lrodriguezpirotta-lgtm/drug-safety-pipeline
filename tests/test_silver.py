@@ -1,5 +1,7 @@
 import json
+
 import pandas as pd
+
 from drug_safety_pipeline.silver import build_reacciones_silver
 
 PACIENTE = {

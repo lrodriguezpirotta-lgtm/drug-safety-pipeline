@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta
 
 from airflow.sdk import dag, task
-from drug_safety_pipeline import bronze,silver, gold
+
+from drug_safety_pipeline import bronze, gold, silver
 
 
 @dag(

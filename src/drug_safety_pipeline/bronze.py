@@ -1,6 +1,8 @@
 import json
-import pandas as pd
 from datetime import UTC, datetime
+
+import pandas as pd
+
 from drug_safety_pipeline.extract import paginar, ultimo_registro_publicado
 
 DIRECTORIO = "data/bronze" #acá pongo el archivo Parquet
