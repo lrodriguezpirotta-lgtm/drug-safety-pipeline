@@ -1,7 +1,8 @@
 import json
-import pandas as pd
-import duckdb
 import os
+
+import duckdb
+import pandas as pd
 
 BASE = "data/warehouse.duckdb"
 
@@ -52,7 +53,7 @@ def build_medicamentos_silver(df):
     medicamentos_silver = medicamentos_silver[medicamentos_silver["patient_drug"].notna()]
     for campo in CAMPOS_MEDICAMENTOS:
         medicamentos_silver[campo] = medicamentos_silver["patient_drug"].apply(
-            lambda x: x.get(campo)
+            lambda x, campo=campo: x.get(campo)
         )#crea una columna para cada campo de la lista
 
     medicamentos_silver["activesubstancename"] = medicamentos_silver["patient_drug"].apply(
@@ -77,7 +78,7 @@ def build_reacciones_silver(df):
     reacciones_silver["receivedate"]=pd.to_datetime(reacciones_silver["receivedate"], format="%Y%m%d") #convierte la columna receivedate a formato datetime. No le pongo errors coerce porque si una fecha viniera mal esccrita quiero enterarme.
     for campo in CAMPOS_REACCIONES:
         reacciones_silver[campo] = reacciones_silver["patient_reaction"].apply(
-            lambda x: x.get(campo)
+            lambda x, campo=campo: x.get(campo)
         )
 
     reacciones_silver = reacciones_silver.drop(columns=["patient_reaction"])

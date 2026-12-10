@@ -1,5 +1,6 @@
-from drug_safety_pipeline.bronze import build_bronze, guardar_bronze, main
 from datetime import UTC, datetime
+
+from drug_safety_pipeline.bronze import build_bronze
 
 COLUMNAS_DE_PRUEBA={"results":[{"reportduplicate": {"algo": "value1"}, "primarysource": {"algo": "value2"}, "sender": {"algo": "value3"}, "receiver": {"algo": "value4"}, "patient": {"algo": "value5"}}]}
 #columnas de prueba es el diccionario completo, su única clave es results
