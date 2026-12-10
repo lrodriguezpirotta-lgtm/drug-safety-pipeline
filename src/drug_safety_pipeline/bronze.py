@@ -11,6 +11,8 @@ def build_bronze(datos, ingestion_ts):
     """Función que recibe los datos de la API y convierte cada columna anidada en un string JSON para poder guardarla en Parquet"""
     df=pd.DataFrame(datos["results"]) #acá nace el dataframe con las columnas que devuelve la API, incluyendo las 5 anidadas.
     for columna in COLUMNAS: #son columnas que ya existen. Las recorre y cambia el contenido a texto.
+        if columna not in df.columns: #hay reportes que no traen la columna de report duplicates lo vimos probando
+             df[columna] = None
         df[columna]=df[columna].apply(json.dumps)
     df["ingestion_ts"]=ingestion_ts #agregamos una columna con la fecha de ingestión, es decir, el momento en el que se bajó un dato.
     return df

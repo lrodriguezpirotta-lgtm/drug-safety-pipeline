@@ -52,3 +52,17 @@ Con el .env creado:
 docker compose up airflow-init
 docker compose up -d
 El primero inicializa la base de metadatos y crea el usuario, el segundo levanta todo en segundo plano. La interfaz queda en http://localhost:8080 con usuario y contraseña airflow.
+
+Backfill:
+Carga histórica día por día (backfill). La historia no se carga con un proceso aparte, sino corriendo el mismo DAG diario una vez por cada día del pasado. Así hay un solo código para la carga inicial y para la incremental, y si un día falla se reintenta solo ese día.
+
+Además, cargar todo el rango en una sola consulta no es posible: openFDA permite un skip de hasta 25.000, y tres meses son unos 420.000 reportes. Lo verifiqué pidiendo un rango de tres meses con skip=26000, y la API respondió con error.
+Una corrida por vez. El DAG tiene max_active_runs=1, así que Airflow procesa una fecha a la vez y no varias en paralelo. Lo hice porque silver escribe en DuckDB, y DuckDB no deja que dos procesos escriban en el mismo archivo al mismo tiempo: si varias corridas cargaran a la vez, chocarían y fallarían.
+El costo es que el backfill tarda más, alrededor de una hora para tres meses en lugar de unos pocos minutos. Pero es algo que corre solo y una vez, y en el día a día no cambia nada, porque Airflow corre una sola fecha por día. Además, ir de a una hace los logs más fáciles de seguir y le pega más despacio a la API.
+Con un warehouse que admite escrituras simultáneas, como Redshift, se podría paralelizar el backfill.
+Cargué la historia de julio a septiembre de 2026 con la opción Backfill de Airflow: 92 corridas, una por día, de a una por vez. Usé "Missing Runs" para que no repitiera las fechas que ya estaban cargadas. Cada día tarda entre 10 segundos y un minuto según cuántos reportes tenga, así que el backfill completo lleva alrededor de una hora.
+
+
+Reintentos. El DAG tiene configurados 2 reintentos con 5 minutos de espera entre cada uno, para las dos tareas. Si una tarea falla, Airflow espera 5 minutos y la vuelve a intentar, hasta 3 intentos en total.
+Elegí 2 porque los errores pasajeros, como un problema momentáneo de la API o un corte de red, casi siempre se resuelven en uno o dos intentos más. Si después de tres sigue fallando, probablemente no sea pasajero sino un problema real, y prefiero que quede en rojo para enterarme. Elegí 5 minutos para darle tiempo a la API a recuperarse y salir de la ventana del límite de llamadas por minuto, sin atrasar demasiado el pipeline: en el peor caso, un día tarda 10 minutos más.
+Los reintentos no arreglan los errores que se repiten siempre igual: el día 23 de julio falló porque ningún reporte traía la columna reportduplicate, y eso fallaría en los tres intentos. Eso se resolvió en el código.

@@ -23,6 +23,9 @@ COLUMNAS_REPORTES = [
 
 def build_reportes_silver(df):
     """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los reportes de eventos adversos"""
+    for columna in COLUMNAS_REPORTES:
+        if columna not in df.columns:
+            df[columna] = None
     reportes_silver=df[COLUMNAS_REPORTES].copy() #crea un nuevo dataframe con las columnas en COLUMNAS_REPORTES.
     pacientes=df["patient"].apply(json.loads) #convierte la columna patient de string JSON a diccionario.
     reportes_silver["patient_sex"]=pacientes.apply(lambda x: x.get("patientsex", None)) #extrae el sexo del paciente del diccionario y lo agrega al nuevo dataframe.
