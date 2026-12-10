@@ -29,6 +29,8 @@ def main(fecha):
     if not datos["results"]:
         ultima_fecha_publicada=datetime.strptime(ultimo_registro_publicado(), "%Y%m%d")
         fecha_formatodt=datetime.strptime(fecha, "%Y%m%d")
+        if fecha_formatodt <= ultima_fecha_publicada:
+            raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}, así que ese día ya debería tener datos.")
         if (fecha_formatodt-ultima_fecha_publicada).days>MAX_DIAS_SIN_DATOS:
             raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes publicados para esa fecha. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}. Se permite procesar hasta {MAX_DIAS_SIN_DATOS} días sin datos, por lo que se interrumpe el proceso.")
         print(f"No hay reportes para la fecha {fecha}")
