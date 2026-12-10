@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from airflow.sdk import dag, task
-from drug_safety_pipeline import bronze,silver 
+from drug_safety_pipeline import bronze,silver, gold
 
 
 @dag(
@@ -23,6 +23,8 @@ def drug_safety_pipeline():
     @task
     def silver_task(fecha):
         silver.main(fecha)
-
-    silver_task(bronze_task())
+    @task
+    def gold_task():
+        gold.main()
+    silver_task(bronze_task()) >> gold_task()
 drug_safety_pipeline()
