@@ -23,7 +23,7 @@ def guardar_bronze(df, fecha):
     """Función que guarda el DataFrame en un archivo Parquet"""
     df.to_parquet(f"{DIRECTORIO}/bronze_{fecha}.parquet") #guardar el archivo con la fecha procesada hace que correrlo dos veces no duplique
     
-def main(fecha):
+def main(fecha, max_dias_sin_datos=MAX_DIAS_SIN_DATOS):
     """Función principal que extrae los datos de la API, construye el DataFrame y lo guarda en un archivo Parquet. Procesa un día de punta a punta"""
     datos= paginar(fecha)
     if not datos["results"]:
@@ -31,8 +31,8 @@ def main(fecha):
         fecha_formatodt=datetime.strptime(fecha, "%Y%m%d")
         if fecha_formatodt <= ultima_fecha_publicada:
             raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}, así que ese día ya debería tener datos.")
-        if (fecha_formatodt-ultima_fecha_publicada).days>MAX_DIAS_SIN_DATOS:
-            raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes publicados para esa fecha. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}. Se permite procesar hasta {MAX_DIAS_SIN_DATOS} días sin datos, por lo que se interrumpe el proceso.")
+        if (fecha_formatodt-ultima_fecha_publicada).days>max_dias_sin_datos:
+            raise ValueError(f"Se intentó procesar la fecha {fecha}, pero no hay reportes publicados para esa fecha. La última fecha publicada es {ultima_fecha_publicada.strftime('%Y%m%d')}. Se permite procesar hasta {max_dias_sin_datos} días sin datos, por lo que se interrumpe el proceso.")
         print(f"No hay reportes para la fecha {fecha}")
         return
     df=build_bronze(datos, datetime.now(UTC))
