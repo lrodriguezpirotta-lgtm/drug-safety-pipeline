@@ -36,6 +36,12 @@ def motivo_cuarentena(fila):
         return "sin medicamento o reacción"
     if not paciente.get("drug") or not paciente.get("reaction"):
         return "sin medicamento o reacción"
+    sexo = paciente.get("patientsex")
+    if sexo is not None and sexo not in ("0", "1", "2"):
+        return "sexo inválido"
+    edad = pd.to_numeric(paciente.get("patientonsetage"), errors="coerce")
+    if pd.notna(edad) and edad < 0:
+        return "edad inválida"
     return None
 
 def separar_cuarentena(df):
@@ -69,6 +75,7 @@ def build_reportes_silver(df):
     reportes_silver["patient_age"]=pacientes.apply(lambda x: x.get("patientonsetage", None)) #extrae la edad del paciente del diccionario y lo agrega al nuevo dataframe.
     reportes_silver["receivedate"]=pd.to_datetime(reportes_silver["receivedate"], format="%Y%m%d") #convierte la columna receivedate a formato datetime. No le pongo errors coerce porque si una fecha viniera mal esccrita quiero enterarme.
     reportes_silver["patient_age"]=pd.to_numeric(reportes_silver["patient_age"], errors="coerce") #convierte la columna patient_age a formato numérico. Si hay algún valor que no se pueda convertir, se reemplaza por NaN.
+    reportes_silver["patient_age_unit"] = pacientes.apply(lambda x: x.get("patientonsetageunit"))
     return reportes_silver
 
 CAMPOS_MEDICAMENTOS = [
