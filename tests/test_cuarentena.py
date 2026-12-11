@@ -25,3 +25,24 @@ def test_motivos_de_cuarentena():
     assert motivos.count("sin medicamento o reacción") == 1
     assert motivos.count("sin id") == 1
     assert motivos.count("id duplicado") == 2
+
+PACIENTE_SEXO_INVALIDO = json.dumps({
+    "patientsex": "7",
+    "drug": [{"medicinalproduct": "A"}],
+    "reaction": [{"reactionmeddrapt": "B"}],
+})
+PACIENTE_EDAD_NEGATIVA = json.dumps({
+    "patientonsetage": "-5",
+    "drug": [{"medicinalproduct": "A"}],
+    "reaction": [{"reactionmeddrapt": "B"}],
+})
+
+
+def test_rangos_invalidos_van_a_cuarentena():
+    df = pd.DataFrame({
+        "safetyreportid": ["10", "11"],
+        "patient": [PACIENTE_SEXO_INVALIDO, PACIENTE_EDAD_NEGATIVA],
+    })
+    validos, cuarentena = separar_cuarentena(df)
+    assert len(validos) == 0
+    assert list(cuarentena["motivo"]) == ["sexo inválido", "edad inválida"]
