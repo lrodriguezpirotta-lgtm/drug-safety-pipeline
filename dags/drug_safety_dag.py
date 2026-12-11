@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from airflow.sdk import dag, task
+from airflow.sdk import Variable, dag, task
 
 from drug_safety_pipeline import bronze, gold, silver
 
@@ -19,7 +19,8 @@ def drug_safety_pipeline():
     @task
     def bronze_task(data_interval_start=None):
         fecha=data_interval_start.strftime("%Y%m%d")
-        bronze.main(fecha)
+        max_dias_sin_datos = int(Variable.get("max_dias_sin_datos", default=150))
+        bronze.main(fecha, max_dias_sin_datos)
         return fecha
     @task
     def silver_task(fecha):
