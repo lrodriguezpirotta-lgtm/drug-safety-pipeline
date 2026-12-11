@@ -5,6 +5,7 @@ import duckdb
 import pandas as pd
 
 BASE = "data/warehouse.duckdb"
+UMBRAL_CUARENTENA = 0.01
 
 COLUMNAS_REPORTES = [
     "safetyreportid",
@@ -21,6 +22,41 @@ COLUMNAS_REPORTES = [
     "companynumb",
     "ingestion_ts",
 ]
+
+
+def motivo_cuarentena(fila):
+    """Devuelve por qué un reporte va a cuarentena, o None si está bien."""
+    if pd.isna(fila["safetyreportid"]):
+        return "sin id"
+    try:
+        paciente = json.loads(fila["patient"])
+    except (TypeError, ValueError):
+        return "sin medicamento o reacción"
+    if not isinstance(paciente, dict):
+        return "sin medicamento o reacción"
+    if not paciente.get("drug") or not paciente.get("reaction"):
+        return "sin medicamento o reacción"
+    return None
+
+def separar_cuarentena(df):
+    """Separa los reportes con problemas. Devuelve los válidos y los de cuarentena con su motivo."""
+    df = df.copy()
+    df["motivo"] = df.apply(motivo_cuarentena, axis=1)
+    duplicado = df["safetyreportid"].duplicated(keep=False) & df["safetyreportid"].notna()
+    df.loc[duplicado, "motivo"] = "id duplicado"
+
+    cuarentena = df[df["motivo"].notna()]
+    validos = df[df["motivo"].isna()].drop(columns=["motivo"])
+    return validos, cuarentena
+
+def build_tabla_cuarentena_silver(cuarentena):
+    """Función que arma la tabla de los reportes que fueron a cuarentena"""
+    cuarentena = cuarentena.copy()
+    if "companynumb" not in cuarentena.columns:
+        cuarentena["companynumb"] = None
+    tabla = cuarentena[["safetyreportid","companynumb", "receivedate", "ingestion_ts", "motivo"]].copy()
+    tabla["receivedate"] = pd.to_datetime(tabla["receivedate"], format="%Y%m%d")
+    return tabla
 
 def build_reportes_silver(df):
     """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los reportes de eventos adversos"""
@@ -98,16 +134,21 @@ def leer_bronze_parquet(fecha):
     df_bronze = pd.read_parquet(f"data/bronze/bronze_{fecha}.parquet")
     return df_bronze
 
+
 def main(fecha):
-    """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver"""
+    """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver. Separa los reportes en cuarentena y frena si superan un umbral"""
     if f"bronze_{fecha}.parquet" not in os.listdir("data/bronze"):
         print(f"No existe el archivo bronze_{fecha}.parquet en data/bronze")
         return
     df=leer_bronze_parquet(fecha)
-    reportes = build_reportes_silver(df)
-    medicamentos = build_medicamentos_silver(df)
-    reacciones = build_reacciones_silver(df)
+    validos, cuarentena = separar_cuarentena(df)
+    if len(cuarentena) / len(df) > UMBRAL_CUARENTENA:
+        raise ValueError(f"Fecha {fecha}: {len(cuarentena)} de {len(df)} reportes fueron a cuarentena, supera el umbral de {UMBRAL_CUARENTENA:.0%}. Se interrumpe el proceso.")
+    reportes = build_reportes_silver(validos)
+    medicamentos = build_medicamentos_silver(validos)
+    reacciones = build_reacciones_silver(validos)
     guardar_silver(reportes, "reportes", fecha)
     guardar_silver(medicamentos, "medicamentos", fecha)
     guardar_silver(reacciones, "reacciones", fecha)
+    guardar_silver(build_tabla_cuarentena_silver(cuarentena), "cuarentena", fecha)
     
