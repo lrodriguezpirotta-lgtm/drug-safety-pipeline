@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from drug-safety-pipeline!")
+"""Pipeline de reportes de eventos adversos de medicamentos, publicado por la openFDA."""

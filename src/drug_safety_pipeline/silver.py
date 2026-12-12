@@ -1,3 +1,4 @@
+"""Archivo que lee el Parquet de la capa Bronze y lo transforma en tres tablas; reportes, medicamentos y reacciones, que se guardan en la base de datos DuckDB. También separa los reportes que van a cuarentena y los guarda en otra tabla."""
 import json
 import os
 
@@ -56,7 +57,7 @@ def separar_cuarentena(df):
     return validos, cuarentena
 
 def build_tabla_cuarentena_silver(cuarentena):
-    """Función que arma la tabla de los reportes que fueron a cuarentena"""
+    """Función que arma la tabla de los reportes que fueron a cuarentena."""
     cuarentena = cuarentena.copy()
     if "companynumb" not in cuarentena.columns:
         cuarentena["companynumb"] = None
@@ -65,7 +66,7 @@ def build_tabla_cuarentena_silver(cuarentena):
     return tabla
 
 def build_reportes_silver(df):
-    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los reportes de eventos adversos"""
+    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los reportes de eventos adversos."""
     for columna in COLUMNAS_REPORTES:
         if columna not in df.columns:
             df[columna] = None
@@ -87,7 +88,7 @@ CAMPOS_MEDICAMENTOS = [
     "drugadministrationroute",
 ]
 def build_medicamentos_silver(df):
-    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los medicamentos de los reportes de eventos adversos"""
+    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo los medicamentos de los reportes de eventos adversos."""
     medicamentos_silver=df[["safetyreportid", "ingestion_ts", "receivedate"]].copy()  #crea un nuevo dataframe con las columnas safetyreportid e ingestion_ts.
     pacientes=df["patient"].apply(json.loads) #convierte la columna patient de string JSON a diccionario.
     medicamentos_silver["patient_drug"]=pacientes.apply(lambda x: x.get("drug", [])) #extrae la lista de medicamentos del paciente del diccionario y lo agrega al nuevo dataframe.
@@ -112,7 +113,7 @@ CAMPOS_REACCIONES = [
     "reactionmeddraversionpt",
 ]
 def build_reacciones_silver(df):
-    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo las reacciones adversas de los reportes de eventos adversos"""
+    """Función que recibe un DataFrame de la capa Bronze y lo transforma en un DataFrame de la capa Silver, extrayendo las reacciones adversas de los reportes de eventos adversos."""
     reacciones_silver=df[["safetyreportid", "ingestion_ts", "receivedate"]].copy() 
     pacientes = df["patient"].apply(json.loads)
     reacciones_silver["patient_reaction"] = pacientes.apply(lambda x: x.get("reaction", []))
@@ -128,7 +129,7 @@ def build_reacciones_silver(df):
     return reacciones_silver
 
 def guardar_silver(df, tabla, fecha):
-    """Función que guarda un DataFrame en la base de datos DuckDB"""
+    """Función que guarda un DataFrame en la base de datos DuckDB."""
     receivedate = pd.to_datetime(fecha, format="%Y%m%d")
     con = duckdb.connect(BASE)
     con.execute(f"CREATE TABLE IF NOT EXISTS {tabla} AS SELECT * FROM df LIMIT 0" )
@@ -137,13 +138,13 @@ def guardar_silver(df, tabla, fecha):
     con.close()
 
 def leer_bronze_parquet(fecha):
-    """Función que lee un archivo parquet de la capa Bronze y lo devuelve como un DataFrame"""
+    """Función que lee un archivo parquet de la capa Bronze y lo devuelve como un DataFrame."""
     df_bronze = pd.read_parquet(f"data/bronze/bronze_{fecha}.parquet")
     return df_bronze
 
 
 def main(fecha):
-    """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver. Separa los reportes en cuarentena y frena si superan un umbral"""
+    """Función principal que recibe una fecha, lee el archivo parquet de la capa Bronze y lo transforma en las tres tablas de la capa Silver. Separa los reportes en cuarentena y frena si superan un umbral."""
     if f"bronze_{fecha}.parquet" not in os.listdir("data/bronze"):
         print(f"No existe el archivo bronze_{fecha}.parquet en data/bronze")
         return
