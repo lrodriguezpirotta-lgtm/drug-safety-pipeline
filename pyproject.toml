@@ -15,8 +15,6 @@ dependencies = [
     "requests>=2.34.2",
 ]
 
-[project.scripts]
-drug-safety-pipeline = "drug_safety_pipeline:main"
 
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
@@ -30,3 +28,12 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+extend-select = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]

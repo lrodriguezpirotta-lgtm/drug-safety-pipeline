@@ -1,7 +1,7 @@
+"""Archivo que crea tres tablas , a partir de la capa silver en la base de datos DuckDB."""
 import duckdb
 
 BASE = "data/warehouse.duckdb"
-
 REPORTES_POR_DIA="""
 CREATE OR REPLACE VIEW gold_reportes_por_dia AS
 SELECT
@@ -33,7 +33,7 @@ GROUP BY reactionmeddrapt
 """
 
 def main():
-    """Función principal que crea la vista gold_reportes_por_dia en la base de datos DuckDB, que contiene el número total de reportes y el número de casos graves por día"""
+    """Función principal que crea la vista gold_reportes_por_dia en la base de datos DuckDB, que contiene el número total de reportes y el número de casos graves por día."""
     con = duckdb.connect(BASE)
     con.execute(REPORTES_POR_DIA)
     con.execute(SUSTANCIAS_MAS_REPORTADAS)

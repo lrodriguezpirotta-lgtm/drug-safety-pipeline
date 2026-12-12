@@ -1,3 +1,4 @@
+"""Archivo que interactúa con la API de la FDA para traer los reportes de eventos adversos recibidos en un día."""
 import os
 
 import requests
@@ -10,7 +11,10 @@ API_KEY = os.getenv("OPENFDA_API_KEY")
 MAX_REGISTROS_POR_LLAMADA=1000
 
 def pedir_pagina(fecha, skip=0):
-    """Trae los reportes de eventos adversos recibidos en un día, y devuelve none si no hay reportes para ese día.solo se considera "sin datos" el 404 con NOT_FOUND, y cualquier otro error sigue fallando.
+    """Trae una tanda de hasta 1000 reportes de eventos adversos recibidos en un día.
+    
+    OpenFDA limita a como máximo 1000 reportes por llamada, asi que parqa pedir un día completo usamos la función paginar que llama a esta función varias veces hasta traer todos los reportes del día.
+    Devuelve None si no hay reportes para ese día. Solo se considera "sin datos" el 404 con NOT_FOUND, y cualquier otro error sigue fallando.
     La fecha va en formato AAAAMMDD, por ejemplo "20260901".
     """
     filtros = {
@@ -27,7 +31,8 @@ def pedir_pagina(fecha, skip=0):
     return respuesta.json()
 
 def paginar(fecha):
-    """Devuelve un generador que itera sobre todos los reportes de eventos adversos recibidos en un día.
+    """Trae todos los reportes de eventos adversos recibidos en un día.
+    
     La fecha va en formato AAAAMMDD, por ejemplo "20260901".
     """
     skip = 0
