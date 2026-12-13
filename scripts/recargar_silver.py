@@ -7,7 +7,7 @@ import os
 
 import duckdb
 
-from drug_safety_pipeline import gold, silver
+from drug_safety_pipeline import silver
 
 con = duckdb.connect("data/warehouse.duckdb")
 con.execute("DROP TABLE reportes")
@@ -18,4 +18,3 @@ for archivo in sorted(os.listdir("data/bronze")):
     silver.main(fecha)
     print("listo", fecha)
 
-gold.main()
