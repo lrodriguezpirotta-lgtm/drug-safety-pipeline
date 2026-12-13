@@ -3,11 +3,11 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import Variable, dag, task
 
-from drug_safety_pipeline import bronze, gold, silver
+from drug_safety_pipeline import bronze, gold, lookback, silver
 
 
 @dag(
-    start_date=datetime(2026, 7, 1), #a partir de que fecha existe el DAG.
+    start_date=datetime(2026, 4, 1), #a partir de que fecha existe el DAG.
     schedule="@daily", #una corrida por día
     catchup=False,
     max_active_runs=1,
@@ -34,5 +34,8 @@ def drug_safety_pipeline():
     @task
     def gold_task():
         gold.main()
-    silver_task(bronze_task()) >> gold_task()
+    @task
+    def lookback_task():
+        lookback.main()
+    silver_task(bronze_task())>>lookback_task()>>gold_task()
 drug_safety_pipeline()
