@@ -1,0 +1,9 @@
+snapshots:
+  - name: snapshot_reportes
+    description: Historial de versiones de cada reporte (SCD2)
+    relation: ref('stg_reportes')
+    config:
+      unique_key: safetyreportid
+      strategy: check
+      check_cols:
+        - safetyreportversion
