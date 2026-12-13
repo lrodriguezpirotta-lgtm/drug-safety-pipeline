@@ -17,3 +17,6 @@ data/
 logs/
 config/
 .env
+
+dbt/target/
+dbt/logs/

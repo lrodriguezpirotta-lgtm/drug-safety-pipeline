@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import Variable, dag, task
 
-from drug_safety_pipeline import bronze, gold, lookback, silver
+from drug_safety_pipeline import bronze, lookback, silver
 
 
 @dag(
@@ -17,10 +17,11 @@ from drug_safety_pipeline import bronze, gold, lookback, silver
     },
 )
 def drug_safety_pipeline():
-    """Función que define el DAG de Airflow y sus tareas.
-    
-    El DAG se ejecuta una vez al día, y en orden bronze-silver-gold. Cada tarea llama a la función main de su respectivo módulo, que hace todo el trabajo de extracción, transformación y carga de datos. 
-    Se puede ejecutar manualmente desde la interfaz de Airflow, o dejar que se ejecute automáticamente según el schedule definido.
+    """Define el DAG y sus cuatro tareas: bronze, silver, lookback y dbt, en ese orden.
+
+    Corre una vez por día y procesa la fecha que le asigna Airflow. Las tres primeras
+    llaman a la función main de su módulo; la última corre dbt build, que arma las
+    vistas de gold, corre los tests y el snapshot.
     """
     @task
     def bronze_task(data_interval_start=None):
@@ -32,10 +33,11 @@ def drug_safety_pipeline():
     def silver_task(fecha):
         silver.main(fecha)
     @task
-    def gold_task():
-        gold.main()
-    @task
     def lookback_task():
         lookback.main()
-    silver_task(bronze_task())>>lookback_task()>>gold_task()
+    @task.bash(cwd="/opt/airflow")
+    def dbt_task():
+        return "/home/airflow/dbt_venv/bin/dbt build --project-dir dbt --profiles-dir dbt"
+
+    silver_task(bronze_task())>>lookback_task()>>dbt_task()
 drug_safety_pipeline()

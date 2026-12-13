@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_reportes
+    description: Reportes de silver, uno por fila
+    columns:
+      - name: safetyreportid
+        description: Id del reporte
+        data_tests:
+          - not_null
+          - unique
+      - name: receivedate
+        data_tests:
+          - not_null
+      - name: patient_sex
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["0", "1", "2"]
+
+  - name: stg_medicamentos
+    description: Medicamentos de silver, uno por fila
+    columns:
+      - name: safetyreportid
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_reportes')
+                field: safetyreportid
+
+  - name: stg_reacciones
+    description: Reacciones de silver, una por fila
+    columns:
+      - name: safetyreportid
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_reportes')
+                field: safetyreportid

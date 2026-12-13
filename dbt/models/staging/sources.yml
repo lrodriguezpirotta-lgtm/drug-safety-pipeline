@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Tablas de la capa silver, cargadas por silver.py
+    schema: main
+    tables:
+      - name: reportes
+        description: Un reporte por fila, con los datos del caso y del paciente
+      - name: medicamentos
+        description: Un medicamento por fila, de cada reporte
+      - name: reacciones
+        description: Una reacción por fila, de cada reporte
