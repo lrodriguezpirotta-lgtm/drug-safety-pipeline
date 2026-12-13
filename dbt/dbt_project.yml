@@ -1,0 +1,7 @@
+name: drug_safety_pipeline #como se llama en dbt
+version: "1.0.0"
+profile: drug_safety_pipeline #qué conexión usar, apunta al profiles
+
+models:
+  drug_safety_pipeline:
+    +materialized: view #todos los modelos se arman como vistas

@@ -1,0 +1,6 @@
+drug_safety_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb #la base de datos que use
+      path: data/warehouse.duckdb #dónde esta el archivo
