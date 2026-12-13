@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import Variable, dag, task
 
-from drug_safety_pipeline import bronze, gold, silver
+from drug_safety_pipeline import bronze, gold, silver, lookback
 
 
 @dag(
@@ -34,5 +34,8 @@ def drug_safety_pipeline():
     @task
     def gold_task():
         gold.main()
-    silver_task(bronze_task()) >> gold_task()
+    @task
+    def lookback_task():
+        lookback.main()
+    silver_task(bronze_task())>>lookback_task()>>gold_task()
 drug_safety_pipeline()
