@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from airflow.sdk import Variable, dag, task
 
-from drug_safety_pipeline import bronze, gold, silver, lookback
+from drug_safety_pipeline import bronze, gold, lookback, silver
 
 
 @dag(
