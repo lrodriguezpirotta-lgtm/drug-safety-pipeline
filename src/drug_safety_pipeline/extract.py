@@ -54,3 +54,11 @@ def ultimo_registro_publicado():
     respuesta = requests.get(URL, params=filtros, timeout=10)
     respuesta.raise_for_status()
     return respuesta.json()["results"][0]["receivedate"]
+
+def fecha_de_ultima_actualizacion_de_FDA():
+    """Devuelve la fecha de la última actualización de la API."""
+    filtros = {"limit": 1, "api_key": API_KEY}
+    respuesta = requests.get(URL, params=filtros, timeout=10)
+    respuesta.raise_for_status()
+    return respuesta.json()["meta"]["last_updated"]
+    

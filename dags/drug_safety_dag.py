@@ -7,7 +7,7 @@ from drug_safety_pipeline import bronze, gold, silver
 
 
 @dag(
-    start_date=datetime(2026, 7, 1), #a partir de que fecha existe el DAG.
+    start_date=datetime(2026, 4, 1), #a partir de que fecha existe el DAG.
     schedule="@daily", #una corrida por día
     catchup=False,
     max_active_runs=1,
