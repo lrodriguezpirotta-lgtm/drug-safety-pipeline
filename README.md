@@ -383,4 +383,4 @@ Aun así, el snapshot de reportes cubre lo más importante. Las correcciones que
 
 ## Video
 
-Link al video: (pendiente)
+Link al video: https://drive.google.com/file/d/1fvqbaJuQyoBnRP_vZrKQKY2EwGkZz0fs/view?usp=drive_link 
